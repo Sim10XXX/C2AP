@@ -5,6 +5,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
@@ -16,15 +17,18 @@ namespace C2AP
     {
         public enum TrapType
         {
+            SmallCrash, 
             BigCrash,
-            SmallCrash,
             NoLives,
             JetpackControls,
             Chaos,
         }
+        public static readonly int NumTrapTypes = Enum.GetNames<TrapType>().Length;
         private static Timer? trapRefresh = null;
         private const int tickRate = 100;
-        private static int trapDuration;
+        private static Dictionary<TrapType, (int, int)> trapDuration;
+        private static bool stackDuration = false;
+        private static Random random = new();
 
         private static uint crashAddress;
         private const int defaultCrashSize = 0x1000;
@@ -175,10 +179,12 @@ namespace C2AP
         {
             public TrapType type;
             public int duration;
+            public bool firstTick = true;
             public Trap(TrapType type)
             {
                 this.type = type;
-                this.duration = trapDuration;
+                (int, int) duration = trapDuration[type];
+                this.duration = random.Next(duration.Item1, duration.Item2);
             }
         }
 
@@ -192,8 +198,7 @@ namespace C2AP
                     ApplyTraps();
                 };
             }
-            int trapDurationSeconds = Helpers.GetOptionValue("trap_duration");
-            if (trapDurationSeconds == -1) return;
+
             //App.Client.Options.TryGetValue("small_crash_size", out var smallCrashSize);
             //if (smallCrashSize != null)
             //{
@@ -216,8 +221,33 @@ namespace C2AP
             //}
             //smallCrashSizeMult = Convert.ToInt32(smallCrashSize.ToString()) / 100.0; //default is 33%
             //bigCrashSizeMult = Convert.ToInt32(bigCrashSize.ToString()) / 100.0; //default is 150%
-            trapDuration = Convert.ToInt32(trapDurationSeconds.ToString()) * 1000 / tickRate;
+
+            int trapDurationSetting = Helpers.GetOptionValue("trap_duration_setting");
+            if (trapDurationSetting == -1) return;
+            stackDuration = trapDurationSetting == 1;
+
+            trapDuration = new Dictionary<TrapType, (int, int)> {
+                { TrapType.SmallCrash, (Helpers.GetOptionValue("small_crash_min") * 1000 / tickRate, Helpers.GetOptionValue("small_crash_max") * 1000 / tickRate)},
+                { TrapType.BigCrash, (Helpers.GetOptionValue("big_crash_min") * 1000 / tickRate, Helpers.GetOptionValue("big_crash_max") * 1000 / tickRate)},
+                { TrapType.NoLives, (Helpers.GetOptionValue("no_lives_min") * 1000 / tickRate, Helpers.GetOptionValue("no_lives_max") * 1000 / tickRate)},
+                { TrapType.JetpackControls, (Helpers.GetOptionValue("jetpack_controls_min") * 1000 / tickRate, Helpers.GetOptionValue("jetpack_controls_max") * 1000 / tickRate)},
+                { TrapType.Chaos, (20 * 1000 / tickRate, 35 * 1000 / tickRate)},
+            };
+            //trapDuration = { };
+            foreach (TrapType type in Enum.GetValues<TrapType>())
+            {
+                // If max is lower than min, the duration will just be equal to the max
+                if (trapDuration[type].Item2 < trapDuration[type].Item1)
+                {
+                    trapDuration[type] = (trapDuration[type].Item2, trapDuration[type].Item2);
+                }
+            }
+
+
+            //= Convert.ToInt32(trapDurationSeconds.ToString()) * 1000 / tickRate;
             //trapDuration = 100 * 1000 / tickRate;
+
+
             crashAddress = CrashObject.FindObjectAddress(0, 0);
             ApplyJetpackControls();
             trapsHookSize = jetpackControlsHook._hookSize;
@@ -230,24 +260,36 @@ namespace C2AP
         public static void AddTrap(TrapType type)
         {
             if (trapRefresh == null) return;
-            if (type == TrapType.BigCrash || type == TrapType.SmallCrash)
+            //if (type == TrapType.BigCrash || type == TrapType.SmallCrash)
+            //{
+            //    activeTraps.RemoveAll(t => t.type == TrapType.BigCrash || t.type == TrapType.SmallCrash);
+            //}
+            //else
+            //{
+            //    //refresh duration if trap already exists
+            //    foreach (Trap trap in activeTraps)
+            //    {
+            //        if (trap.type == type)
+            //        {
+            //            trap.duration = trapDuration;
+            //            return;
+            //        }
+            //    }
+            //}
+            Trap newTrap = new(type);
+            if (!stackDuration)
             {
-                activeTraps.RemoveAll(t => t.type == TrapType.BigCrash || t.type == TrapType.SmallCrash);
-            }
-            else
-            {
-                //refresh duration if trap already exists
                 foreach (Trap trap in activeTraps)
                 {
                     if (trap.type == type)
                     {
-                        trap.duration = trapDuration;
-                        return;
+                        newTrap.duration = Math.Max(trap.duration, newTrap.duration);
+                        activeTraps.Remove(trap);
+                        break;
                     }
                 }
             }
-
-            activeTraps.Add(new Trap(type));
+            activeTraps.Add(newTrap);
             trapRefresh.AutoReset = true;
             trapRefresh.Enabled = true;
         }
@@ -266,8 +308,14 @@ namespace C2AP
             //    return;
             //}
             uint state = Memory.ReadUInt(crashAddress + 0x1C);
+            bool[] wasApplied = new bool[NumTrapTypes];
+            
             foreach (Trap trap in activeTraps.ToList())
             {
+                if (stackDuration && wasApplied[((int)trap.type)])
+                {
+                    continue;
+                }
                 trap.duration--;
                 Log.Logger.Verbose($"applying trap {trap.type} with duration {trap.duration}");
                 if (trap.duration <= 0)
@@ -308,12 +356,12 @@ namespace C2AP
                             if (levelid == 0x17 || levelid == 0x1D || levelid == 0x22 || levelid == 0x25) { // if in a level where polar is used
                                 ApplyCrashSize(1);
                                 trap.duration++;
-                                break;
+                                continue;
                             }
                             
                             
                             // states 11-15 are the hanging states
-                            if (trap.duration + 1 == trapDuration)
+                            if (trap.firstTick)
                             {
                                 //Log.Information($"State: {state}");
                                 if (state >= 11 && state <= 15)
@@ -340,6 +388,12 @@ namespace C2AP
                             ApplyChaos();
                             break;
                     }
+                    trap.firstTick = false;
+                    wasApplied[((int)trap.type)] = true;
+                    if (trap.type == TrapType.BigCrash) wasApplied[((int)TrapType.SmallCrash)] = true;
+                    if (trap.type == TrapType.SmallCrash) wasApplied[((int)TrapType.BigCrash)] = true;
+
+
                 }
                 
             }
