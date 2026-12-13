@@ -3,6 +3,7 @@ using Archipelago.Core.Util;
 using Serilog;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Timers;
 using Location = Archipelago.Core.Models.Location;
 
@@ -34,6 +35,8 @@ namespace C2AP
         public const uint lifeCountBaseId = 1000;
 
         public static string slotName = "";
+        private static bool shouldResetSeed;
+        private static bool printWarning;
 
         public static void StartCheckLifeCount()
         {
@@ -128,13 +131,7 @@ namespace C2AP
             //Log.Information($"Seed: {GetSlotData("seed")}");
             seed = unchecked((ushort)GetSlotData("seed"));
             //seed += Addresses.CacheOffset;
-            HookManager.AddHook(connectionHook, 0x15A20);
-            HookManager.ReplaceAsm(connectionHook, [
-                $"la $t0, 0x{Addresses.ConnectionCheck + Addresses.CacheOffset:X}",
-                //$"la $t1, 0x{seed:X}",
-                $"addiu $t1, $zero, 0x{seed:X}",
-                "sw $t1, 0($t0)",
-            ]);
+            ResetInsertedSeed();
             ushort currentSeed = unchecked((ushort)Memory.ReadUInt(Addresses.ConnectionCheck));
             if (currentSeed != 0 && currentSeed != seed)
             {
@@ -149,6 +146,18 @@ namespace C2AP
             shouldCheckConnection = true;
         }
 
+        private static void ResetInsertedSeed()
+        {
+            if (connectionHook._freeAddress != 0)
+                HookManager.RemoveHook(connectionHook);
+            HookManager.AddHook(connectionHook, 0x15A20);
+            HookManager.ReplaceAsm(connectionHook, [
+                $"la $t0, 0x{Addresses.ConnectionCheck + Addresses.CacheOffset:X}",
+                //$"la $t1, 0x{seed:X}",
+                $"addiu $t1, $zero, 0x{seed:X}",
+                "sw $t1, 0($t0)",
+            ]);
+        }
         public static bool IsConnectionValid()
         {
             if (!shouldCheckConnection)
@@ -161,13 +170,22 @@ namespace C2AP
                 //Log.Warning("Emulation is paused, connection check skipped");
                 return false;
             }
+            if (shouldResetSeed)
+            {
+                shouldResetSeed = false;
+                ResetInsertedSeed();
+                connectionValid = true;
+                return connectionValid;
+            }
             ushort currentSeed = unchecked((ushort)Memory.ReadUInt(Addresses.ConnectionCheck));
             if (currentSeed == 0)
             {
+                
                 if (connectionValid)
                 {
                     shouldCheckConnection = false;
                     shouldSyncProgress = true;
+                    
 
                     if (IsInGame())
                     {
@@ -180,6 +198,8 @@ namespace C2AP
                     connectionValid = false;
                     return connectionValid;
                 }
+                shouldResetSeed = true;
+                lastInGameStatus = false;
                 Log.Error("Connection check failed, make sure DuckStation's execution mode is set to 'Interpreter'");
                 return connectionValid;
             }
@@ -193,6 +213,7 @@ namespace C2AP
                     connectionValid = false;
                     return connectionValid;
                 }
+                shouldResetSeed = true;
                 Log.Error($"Seed mismatch detected: {currentSeed} != {seed}");
                 return connectionValid;
             }
@@ -286,12 +307,13 @@ namespace C2AP
                 if (!lastInGameStatus)
                 {
                     lastInGameStatus = true;
+                    shouldSyncProgress = true;
                     Log.Information("Entered in-game state");
                     //BaseHooks.Initialize();
                     InitializeAll(slotName);
                 }
                 uint levelId = Memory.ReadUInt(Addresses.LevelIdAddress);
-                if (levelId != 0x3C00)
+                if (levelId != 0x3C00) // is not on the title screen
                 {
                     if (!IsInDemo())
                     {
@@ -318,13 +340,19 @@ namespace C2AP
             //Log.Debug($"Text: false");
             if (lastInGameStatus)
             {
-                Log.Error("Exited in-game state (console was reset)");
-                Log.Error("Please restart the client since most features will not work correctly");
+                Log.Warning("Exited in-game state (console was reset)");
+                //Log.Error("Please restart the client since most features will not work correctly");
                 shouldSyncProgress = true;
+                printWarning = true;
                 //BaseHooks.UnInitialize();
             }
             lastInGameStatus = false;
-            Log.Warning("Not in game");
+            if (printWarning)
+            {
+                printWarning = false;
+                Log.Warning("Not in game");
+            }
+
             return false;
         }
 
