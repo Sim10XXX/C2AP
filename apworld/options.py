@@ -87,7 +87,7 @@ class LifeSanity(Toggle):
 
 class LifeCountChecksRange(FreeText):
     """
-    *KEEP DISABLED* (there is a bug with these checks that can cause them to not collect)
+    *RECOMMENDED TO KEEP DISABLED* (there is a bug that can cause these checks to not collect)
     Add checks for reaching certain life counts
     Logic uses crystal count in order to consider higher life counts as occurring later in the run
     This works like the Python Range function, so the first number is the start point,
@@ -104,7 +104,7 @@ class LifeCountChecksRange(FreeText):
 
 class LifeCountChecksCustom(OptionSet):
     """
-    *KEEP DISABLED* (there is a bug with these checks that can cause them to not collect)
+    *RECOMMENDED TO KEEP DISABLED* (there is a bug that can cause these checks to not collect)
     Add any custom values to the previous option
     These need to be written as strings. Valid values are in the range 5 - 99
     """
@@ -210,17 +210,6 @@ class TrapChance(Range):
     range_end = 100
     default = 0
 
-class TrapDuration(Range):
-    """
-    Amount of seconds a trap will be active for
-    Receiving a trap when it was already active will reset the duration
-    """
-    display_name = "Trap Duration"
-
-    range_start = 0
-    range_end = 600
-    default = 30
-
 class SmallCrashTrapWeight(Range):
 
     """
@@ -294,6 +283,114 @@ class JetpackControlsTrapWeight(Range):
     range_start = 0
     range_end = 100
     default = 10
+
+class TrapDurationSetting(Choice):
+    """
+    This option determines what happens when you receive a trap which you already had active
+    (Let's say you have small crash for 20 more seconds and you get another small crash for 30 seconds)
+    Overwrite: set the trap's duration to the larger of the two (you'll be small for 30 more seconds)
+    Stack: add the duration on top of the other trap (you'll be small for 50 more seconds)
+    """
+
+    display_name = "Trap Duration Setting"
+
+    option_overwrite = 0
+    option_stack = 1
+    default = option_overwrite
+
+class SmallCrashTrapMinimumDuration(Range):
+    """
+    Minimum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "Small Crash Minimum Duration"
+
+    range_start = 0
+    range_end = 600
+    default = 20
+
+class SmallCrashTrapMaximumDuration(Range):
+    """
+    Maximum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "Small Crash Maximum Duration"
+
+    range_start = 1
+    range_end = 600
+    default = 35
+
+
+class BigCrashTrapMinimumDuration(Range):
+    """
+    Minimum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "Big Crash Minimum Duration"
+
+    range_start = 0
+    range_end = 600
+    default = 20
+
+
+class BigCrashTrapMaximumDuration(Range):
+    """
+    Maximum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "Big Crash Maximum Duration"
+
+    range_start = 1
+    range_end = 600
+    default = 35
+
+
+class NoLivesTrapMinimumDuration(Range):
+    """
+    Minimum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "No Lives Minimum Duration"
+
+    range_start = 0
+    range_end = 600
+    default = 20
+
+
+class NoLivesTrapMaximumDuration(Range):
+    """
+    Maximum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "No Lives Maximum Duration"
+
+    range_start = 1
+    range_end = 600
+    default = 35
+
+
+class JetpackControlsTrapMinimumDuration(Range):
+    """
+    Minimum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "Jetpack Controls Minimum Duration"
+
+    range_start = 0
+    range_end = 600
+    default = 20
+
+
+class JetpackControlsTrapMaximumDuration(Range):
+    """
+    Maximum amount of seconds that this trap can randomly roll
+    If max is lower than min, the duration will just be equal to the max
+    """
+    display_name = "Jetpack Controls Maximum Duration"
+
+    range_start = 1
+    range_end = 600
+    default = 35
 
 class GimmickLock(Toggle):
     """
@@ -420,13 +517,22 @@ class Crash2Options(PerGameCommonOptions):
     randomize_warp_destinations: RandomizeWarpDestinations
     non_randomized_warp_destinations: NonRandomizedWarpDestinations
     trap_chance: TrapChance
-    trap_duration: TrapDuration
     small_crash_weight: SmallCrashTrapWeight
     # small_crash_size: SmallCrashSize
     big_crash_weight: BigCrashTrapWeight
     # big_crash_size: BigCrashSize
     no_lives_weight: NoLivesTrapWeight
     jetpack_controls_weight: JetpackControlsTrapWeight
+
+    trap_duration_setting: TrapDurationSetting
+    small_crash_min: SmallCrashTrapMinimumDuration
+    small_crash_max: SmallCrashTrapMaximumDuration
+    big_crash_min: BigCrashTrapMinimumDuration
+    big_crash_max: BigCrashTrapMaximumDuration
+    no_lives_min: NoLivesTrapMinimumDuration
+    no_lives_max: NoLivesTrapMaximumDuration
+    jetpack_controls_min: JetpackControlsTrapMinimumDuration
+    jetpack_controls_max: JetpackControlsTrapMaximumDuration
 
     gimmick_lock: GimmickLock
     jetpack_lock_logic: JetpackLockLogic
@@ -448,8 +554,13 @@ option_groups = [
         [RandomizeWarpDestinations, NonRandomizedWarpDestinations],
     ),
     OptionGroup(
-        "Trap Options",
-        [TrapChance, TrapDuration, SmallCrashTrapWeight, BigCrashTrapWeight, NoLivesTrapWeight, JetpackControlsTrapWeight],
+        "Trap Chance",
+        [TrapChance, SmallCrashTrapWeight, BigCrashTrapWeight, NoLivesTrapWeight, JetpackControlsTrapWeight],
+    ),
+    OptionGroup(
+        "Trap Duration",
+        [TrapDurationSetting, SmallCrashTrapMinimumDuration, SmallCrashTrapMaximumDuration, BigCrashTrapMinimumDuration,
+         BigCrashTrapMaximumDuration, NoLivesTrapMinimumDuration, NoLivesTrapMaximumDuration, JetpackControlsTrapMinimumDuration, JetpackControlsTrapMaximumDuration],
     ),
     OptionGroup(
         "Gimmick Lock",

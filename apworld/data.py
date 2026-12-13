@@ -128,8 +128,8 @@ abilitylockrules = [
     },
     {
         "Name": "The Pits Bonus Part 4",
-        "Lunatic": "Slide || Crawl",
-        "Normal": "Slide || Crawl",
+        "Lunatic": "Slide + Crawl",
+        "Normal": "Slide + Crawl",
         "Wumpa": 4
     },
     # Crash Dash
@@ -157,9 +157,38 @@ abilitylockrules = [
     },
     {
         "Name": "Snow Biz Red Gem Path Around Arrow Crate",
-        "Lunatic": "Slam",
+        "Lunatic": "",
         "Normal": "Slam",
         "Wumpa": 6
+    },
+    {
+        "Name": ["Snow Biz Red Gem Path Between TNT Part 1",
+                 "Snow Biz Red Gem Path Between TNT Part 2",
+                 "Snow Biz Red Gem Path Jump 3",
+                 "Snow Biz Red Gem Path Wumpa Triangle Part 1",
+                 "Snow Biz Red Gem Path Wumpa Triangle Part 2",
+                 "Snow Biz Red Gem Path Wumpa Triangle Part 3",
+                 "Snow Biz Red Gem Path Between Crates",
+                 "Snow Biz Red Gem Path Over Nitro 2",
+                 "Snow Biz Red Gem Path Big Wumpa X Part 1",
+                 "Snow Biz Red Gem Path Big Wumpa X Part 2",
+                 "Snow Biz Red Gem Path Big Wumpa X Part 3",
+                 "Snow Biz Red Gem Path Big Wumpa X Part 4",
+                 "Snow Biz Red Gem Path Big Wumpa X Part 5",
+                 "Snow Biz Red Gem Path Big Wumpa X Part 6",
+                 "Snow Biz Red Gem Path Jump 4",
+                 "Snow Biz Red Gem Path Between Jumps",
+                 "Snow Biz Red Gem Path Jump 5 Part 1",
+                 "Snow Biz Red Gem Path Jump 5 Part 2",
+                 "Snow Biz Red Gem Path Jump 6",
+                 "Snow Biz Red Gem Path Over Nitro 3",
+                 "Snow Biz Red Gem Path After Icicle",
+                 "Snow Biz Red Gem Path Jump 7 Part 1",
+                 "Snow Biz Red Gem Path Jump 7 Part 2",
+                 "Snow Biz Red Gem Path Jump 8"],
+        "Lunatic": "Slam || Slide + SlideJump",
+        "Normal": "Slam",
+        "Wumpa": [6, 6, 9, 6, 8, 6, 3, 7, 5, 6, 8, 5, 6, 10, 8, 2, 8, 7, 8, 3, 6, 6, 5, 8]
     },
     # Air Crash
     {
@@ -285,18 +314,17 @@ abilitylockrules = [
     },
     {
         "Name": [
-            "Plant Food: Clear Gem (Box Gem)",
             "Plant Food Bonus Above Small Platform"
         ],
         "Lunatic": "Slam || Slide || GroundSpin || JumpSpin || CrouchJump + HighJumpSpin",
         "Normal": "Slide || GroundSpin || JumpSpin || CrouchJump + HighJumpSpin",
         "Wumpa": [
-            0,
             8
         ]
     },
     {
         "Name": [
+            "Plant Food: Clear Gem (Box Gem)",
             "Plant Food Bonus Platform Hops Part 1",
             "Plant Food Bonus Platform Hops Part 2",
             "Plant Food Bonus Platform Hops Part 3"
@@ -304,6 +332,7 @@ abilitylockrules = [
         "Lunatic": "Slam || Slide || GroundSpin || JumpSpin || CrouchJump + HighJumpSpin",
         "Normal": "( Slide || GroundSpin || JumpSpin || CrouchJump + HighJumpSpin ) + ( Slam || Slide + SlideJump || CrouchJump )",
         "Wumpa": [
+            0,
             6,
             7,
             9
@@ -312,8 +341,8 @@ abilitylockrules = [
     # Sewer or Later
     {
         "Name": "Sewer or Later: Clear Gem (Box Gem)",
-        "Lunatic": "Slide + Slam",
-        "Normal": "Slide + Slam",
+        "Lunatic": "Slide + ( Crawl || SlideJump + HighJumpSpin )",
+        "Normal": "Slam + Slide + Crawl",
     },
     {
         "Name": "Sewer or Later Bonus Under Metal Boxes 1",
@@ -324,14 +353,20 @@ abilitylockrules = [
         ]
     },
     {
+        "Name": "Sewer or Later Bonus Under Metal Boxes 2",
+        "Lunatic": "Slide || CrouchJump + HighJumpSpin",
+        "Normal": "Slide + Crawl",
+        "Wumpa": [
+            4
+        ]
+    },
+    {
         "Name": [
-            "Sewer or Later Bonus Under Metal Boxes 2",
             "Sewer or Later Bonus Ending"
         ],
-        "Lunatic": "Slide || CrouchJump + HighJumpSpin",
-        "Normal": "Slide",
+        "Lunatic": "Slide + SlideJump + HighJumpSpin || CrouchJump + HighJumpSpin || Slide + Crawl || Slide + Slam",
+        "Normal": "Slide + Crawl",
         "Wumpa": [
-            4,
             6
         ]
     },
@@ -392,6 +427,13 @@ abilitylockrules = [
         "Normal": "Slam + Slide + SlideJump + ( SlideSpin || Polar )",
     },
     {
+        "Name": ["Un-Bearable Secret Area High Platforms Jump",
+                 "Un-Bearable Secret Area Upper Path Life"],
+        "Lunatic": "",
+        "Normal": "Slide + SlideJump",
+        "Wumpa": [8, 0],
+    },
+    {
         "Name": ["Un-Bearable First Bear Electric Fence",
                  "Un-Bearable First Bear Before Wooden Fence",
                  "Un-Bearable First Bear Ending",
@@ -399,8 +441,6 @@ abilitylockrules = [
                  "Un-Bearable Secret Area Start",
                  "Un-Bearable Secret Area Big Wumpa Cross Part 1",
                  "Un-Bearable Secret Area Big Wumpa Cross Part 2",
-                 "Un-Bearable Secret Area High Platforms Jump",
-                 "Un-Bearable Secret Area Upper Path Life",
                  "Un-Bearable Secret Area Between Turtles 1",
                  "Un-Bearable Secret Area Between Turtles 2",
                  "Un-Bearable Secret Area Arrow Crate",
@@ -423,7 +463,7 @@ abilitylockrules = [
                  "Un-Bearable Third Bear Electric Fence 2"],
         "Lunatic": "",
         "Normal": "Slide",
-        "Wumpa": [4, 6, 3, 6, 2, 8, 8, 8, 0, 5, 4, 9, 7, 2, 6, 6, 6, 6, 5, 6, 8, 8, 8, 8, 8, 6, 6, 3, 3]
+        "Wumpa": [4, 6, 3, 6, 2, 8, 8, 5, 4, 9, 7, 2, 6, 6, 6, 6, 5, 6, 8, 8, 8, 8, 8, 6, 6, 3, 3]
     },
     {
         "Name": "Un-Bearable Secret Area Drop Down Part 1",
@@ -443,11 +483,16 @@ abilitylockrules = [
         "Name": ["Un-Bearable Fourth Bear TNT",
                  "Un-Bearable Fourth Bear Around Electric Fences",
                  "Un-Bearable: Crystal",
-                 "Un-Bearable: Secret Exit",
                  "Un-Bearable: Regular Exit"],
         "Lunatic": "",
         "Normal": "Slide + SlideJump + SlideSpin || Polar",
-        "Wumpa": [4, 6, 0, 0, 0]
+        "Wumpa": [4, 6, 0, 0]
+    },
+    {
+        "Name": ["Un-Bearable: Secret Exit",],
+        "Lunatic": "",
+        "Normal": "Slide + SlideJump + SlideSpin || Slide + SlideJump + Polar",
+        "Wumpa": [0]
     },
     # Tiny
     # Hangin' Out
@@ -492,11 +537,11 @@ abilitylockrules = [
     {
         "Name": "Hangin' Out: Clear Gem (Box Gem)",
         "Lunatic": "Slam || Slide",
-        "Normal": "Slide || Slam + ( GroundSpin || JumpSpin || CrouchJump + HighJumpSpin )",
+        "Normal": "Slam + ( GroundSpin || JumpSpin || CrouchJump + HighJumpSpin )",
     },
     {
         "Name": "Hangin' Out Bonus Arrow Crates",
-        "Lunatic": "Slam || CrouchJump + ( JumpSpin || GroundSpin || HighJumpSpin ) || Slide",
+        "Lunatic": "Slam || JumpSpin || GroundSpin || CrouchJump + HighJumpSpin || Slide",
         "Normal": "CrouchJump + ( JumpSpin || GroundSpin || HighJumpSpin ) || Slide",
         "Wumpa": [
             10
@@ -545,7 +590,7 @@ abilitylockrules = [
     },
     {
         "Name": "Diggin' It: Secret Exit",
-        "Lunatic": "Slam",
+        "Lunatic": "",
         "Normal": "Slam + ( Slide || Crawl ) + ( GroundSpin || JumpSpin )",
         "Wumpa": [0]
     },

@@ -110,7 +110,7 @@ def set_all_entrance_rules(world: Crash2World) -> None:
     set_rule(world.get_entrance("Warp Room 1 to Warp Room 2"), lambda state: state.has("Crystal", world.player, 5))
     set_rule(world.get_entrance("Warp Room 1 to Ripper Roo"), lambda state: state.has("Crystal", world.player, 5))
 
-    set_rule(world.get_entrance("Warp Room 2 to Warp Room 3"), lambda state: state.has("Crystal", world.player, 10))
+    set_rule(world.get_entrance("Warp Room 2 to Warp Room 3"), lambda state: state.has("Crystal", world.player, 10) and state.can_reach_location("Komodo Brothers Defeated", world.player))
     set_rule(world.get_entrance("Warp Room 2 to Komodo Brothers"), lambda state: state.has("Crystal", world.player, 10))
 
     set_rule(world.get_entrance("Warp Room 3 to Warp Room 4"), lambda state: state.has("Crystal", world.player, 15))
@@ -534,17 +534,24 @@ def set_all_location_rules(world: Crash2World) -> None:
                             #world.set_rule(loc, rule)
                 else:
                     if world.options.life_sanity == 0:
-                        if "Life" in name_list[i]:
+                        if name_list[i].endswith("Life"):
                             continue
-
+                    if world.options.level_exit_locations == 0:
+                        if name_list[i].endswith("Exit") and not name_list[i].endswith("Secret Exit"):
+                            continue
+                    if name_list[i].endswith("Secret Exit"):
+                        loc = world.get_location(name_list[i] + " Event")
+                        add_rule(loc, resolved_rule)
                     loc = world.get_location(name_list[i])
                     add_rule(loc, resolved_rule)
                     #world.set_rule(loc, rule)
                     #print("Rule set for", name_list[i])
 
-    for level in ["Air Crash", "Bear Down", "Un-Bearable", "Diggin' It", "Hangin' Out"]:
-        entrance = world.get_entrance(level + " to Warp Room 6")
-        entrance.access_rule = world.get_location(level + ": Secret Exit").access_rule
+
+    # for level in ["Air Crash", "Bear Down", "Un-Bearable", "Diggin' It", "Hangin' Out"]:
+    #     entrance = world.get_entrance(level + " to Warp Room 6")
+    #     entrance.access_rule = world.get_location(level + ": Secret Exit").access_rule
+
 
     # if world.options.ability_lock:
     #
