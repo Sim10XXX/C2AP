@@ -140,6 +140,7 @@ class FillWumpaChecksLocally(Range):
     """
     % chance to pre-emptively fill wumpa checks with a Crash 2 filler item
     The purpose of this is to prevent games with fewer checks from being clogged with Crash 2 filler
+    (and also makes wumpa checks less valuable than something like a crystal check)
     This runs before the multiworld item placement algorithm and serves as a better alternative to using the default local_items option
     You could also set this option to 100% and have traps enabled if you want an "avoid the wumpa fruit" gamemode
     """

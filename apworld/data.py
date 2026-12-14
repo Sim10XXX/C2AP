@@ -83,7 +83,7 @@ abilitylockrules = [
     },
     {
         "Name": "Snow Go Secret Entrance Between 2 Walls",
-        "Lunatic": "CrouchJump || Slide + SlideJump",
+        "Lunatic": "",
         "Normal": "Slide + JumpSpin + ( CrouchJump || SlideJump )",
         "Wumpa": [8]
     },
@@ -841,7 +841,7 @@ abilitylockrules = [
     },
     {
         "Name": "Rock It Wumpa Ring Part 2",
-        "Lunatic": "Slam || Slide + SlideJump + HighJumpSpin || Jetpack",
+        "Lunatic": "",
         "Normal": "Slam + Slide + SlideJump + HighJumpSpin || Jetpack",
         "Wumpa": [5]
     },
