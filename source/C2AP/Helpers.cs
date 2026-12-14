@@ -4,9 +4,12 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Timers;
+using static C2AP.App;
 using Location = Archipelago.Core.Models.Location;
-
+using Timer = System.Timers.Timer;
 namespace C2AP
 {
     public class Helpers
@@ -129,15 +132,20 @@ namespace C2AP
         public static void StartCheckConnectionIntegrity()
         {
             //Log.Information($"Seed: {GetSlotData("seed")}");
+            if (seed != 0) return;
             seed = unchecked((ushort)GetSlotData("seed"));
             //seed += Addresses.CacheOffset;
-            ResetInsertedSeed();
+            
             ushort currentSeed = unchecked((ushort)Memory.ReadUInt(Addresses.ConnectionCheck));
-            if (currentSeed != 0 && currentSeed != seed)
+            if (currentSeed != seed) // currentSeed != 0 && 
             {
-                Log.Error("Connected into a game from a different session");
+                if (currentSeed == 0)
+                    Log.Information("Connected into a fresh game");
+                else
+                    Log.Warning("Connected into a game from a different session");
+                ResetInsertedSeed();
             }
-
+            
             //checkConnectionIntegrity.Elapsed += (s, ev) =>
             //{
             //    IsConnectionValid();
@@ -145,9 +153,30 @@ namespace C2AP
             //checkConnectionIntegrity.Start();
             shouldCheckConnection = true;
         }
-
-        private static void ResetInsertedSeed()
+        private static readonly SemaphoreSlim _semaphore = new SemaphoreSlim(1, 1);
+        private static int failCount = 0;
+        private static async Task ResetInsertedSeed()
         {
+            if (!await _semaphore.WaitAsync(0))
+            {
+                return;
+            }
+            ushort currentSeed = unchecked((ushort)Memory.ReadUInt(Addresses.ConnectionCheck));
+            if (currentSeed == 0)
+            {
+                failCount++;
+            }
+            if (failCount > 10)
+            {
+                Log.Error("Seed integrity check failed 10+ times");
+                Log.Error("Check that Duckstation Settings > Console > Execution Mode is set to Interpreter");
+            }
+
+            Log.Information("Retrying seed integrity");
+            App.ClearCrashState();
+            App.SyncGameState();
+            App.UpdateCrashState();
+            InitializeAll(slotName);
             if (connectionHook._freeAddress != 0)
                 HookManager.RemoveHook(connectionHook);
             HookManager.AddHook(connectionHook, 0x15A20);
@@ -157,71 +186,150 @@ namespace C2AP
                 $"addiu $t1, $zero, 0x{seed:X}",
                 "sw $t1, 0($t0)",
             ]);
+
+            
+            await Task.Delay(50);
+            _semaphore.Release();
         }
         public static bool IsConnectionValid()
         {
-            if (!shouldCheckConnection)
-            {
-                //Log.Warning($"Connection check skipped, connectionvalid: {connectionValid}");
-                return connectionValid;
-            }
-            if (isEmulationPaused)
-            {
-                //Log.Warning("Emulation is paused, connection check skipped");
-                return false;
-            }
-            if (shouldResetSeed)
-            {
-                shouldResetSeed = false;
-                ResetInsertedSeed();
-                connectionValid = true;
-                return connectionValid;
-            }
-            ushort currentSeed = unchecked((ushort)Memory.ReadUInt(Addresses.ConnectionCheck));
-            if (currentSeed == 0)
-            {
-                
-                if (connectionValid)
-                {
-                    shouldCheckConnection = false;
-                    shouldSyncProgress = true;
-                    
+            if (isEmulationPaused) return false;
 
-                    if (IsInGame())
-                    {
-                        Log.Error("Connection interrupted due to loading of save state");
-                    }
-                    else
-                    {
-                        Log.Error("Connection interrupted due to console reset");
-                    }
-                    connectionValid = false;
-                    return connectionValid;
-                }
-                shouldResetSeed = true;
-                lastInGameStatus = false;
-                Log.Error("Connection check failed, make sure DuckStation's execution mode is set to 'Interpreter'");
-                return connectionValid;
-            }
+            ushort currentSeed = unchecked((ushort)Memory.ReadUInt(Addresses.ConnectionCheck));
             if (currentSeed != seed)
             {
-                shouldCheckConnection = false;
-                shouldSyncProgress = true;
-                if (connectionValid)
-                {
-                    Log.Error("Loaded into a save state from a different session");
-                    connectionValid = false;
-                    return connectionValid;
-                }
-                shouldResetSeed = true;
-                Log.Error($"Seed mismatch detected: {currentSeed} != {seed}");
-                return connectionValid;
+                ResetInsertedSeed();
+                return false; 
             }
-            connectionValid = true;
-            //Log.Information("Connection check passed");
-            return connectionValid;
-        }
+            failCount = 0;
+            return true;
+            //if (shouldResetSeed)
+            //{
+            //    shouldResetSeed = false;
+            //    shouldCheckConnection = false;
+            //    ResetInsertedSeed();
+            //    shouldCheckConnection = true;
+            //    connectionValid = true;
+            //    return connectionValid;
+            //}
+            //if (!shouldCheckConnection)
+            //{
+            //    //Log.Warning($"Connection check skipped, connectionvalid: {connectionValid}");
+            //    //return connectionValid;
+            //    return false;
+            //}
+            //if (isEmulationPaused)
+            //{
+            //    //Log.Warning("Emulation is paused, connection check skipped");
+            //    return false;
+            //}
 
+                //ushort currentSeed = unchecked((ushort)Memory.ReadUInt(Addresses.ConnectionCheck));
+                //if (currentSeed == 0)
+                //{
+
+                //    if (connectionValid)
+                //    {
+                //        shouldCheckConnection = false;
+                //        shouldSyncProgress = true;
+
+
+                //        if (IsInGame())
+                //        {
+                //            Log.Error("Connection interrupted due to loading of save state");
+                //        }
+                //        else
+                //        {
+                //            Log.Error("Connection interrupted due to console reset");
+                //        }
+                //        connectionValid = false;
+                //        return connectionValid;
+                //    }
+                //    shouldResetSeed = true;
+                //    lastInGameStatus = false;
+                //    Log.Error("Connection check failed, make sure DuckStation's execution mode is set to 'Interpreter'");
+                //    return connectionValid;
+                //}
+                //if (currentSeed != seed)
+                //{
+                //    shouldCheckConnection = false;
+                //    shouldSyncProgress = true;
+                //    if (connectionValid)
+                //    {
+                //        Log.Error("Loaded into a save state from a different session");
+                //        connectionValid = false;
+                //        return connectionValid;
+                //    }
+                //    shouldResetSeed = true;
+                //    Log.Error($"Seed mismatch detected: {currentSeed} != {seed}");
+                //    return connectionValid;
+                //}
+                //connectionValid = true;
+                ////Log.Information("Connection check passed");
+                //return connectionValid;
+        }
+        public static bool IsInGame()
+        {
+            //Log.Debug($"Text: {Addresses.StaticText}");
+            //Log.Debug($"Text: {Memory.ReadString(Addresses.StaticTextAddress, 0x50)}");
+
+            bool check1 = Addresses.StaticText.Contains(Memory.ReadString(Addresses.StaticTextAddress, 0x50));
+            //bool check2 = !IsInDemo();
+            //bool check3 = Memory.ReadUInt(Addresses.LevelIdAddress) != 0x3C00; // is not on the title screen
+            if (check1)
+            {
+                //Log.Debug($"Text: true, level: {Memory.ReadUInt(Addresses.LevelIdAddress):X}");
+                if (!lastInGameStatus)
+                {
+                    lastInGameStatus = true;
+                    shouldSyncProgress = true;
+                    Log.Information("Entered in-game state");
+                    //BaseHooks.Initialize();
+                    InitializeAll(slotName);
+                }
+                uint levelId = Memory.ReadUInt(Addresses.LevelIdAddress);
+                if (levelId != 0x3C00) // is not on the title screen
+                {
+                    if (!IsInDemo())
+                    {
+                        if (shouldSyncProgress)
+                        {
+                            App.UpdateCrashState();
+                            Log.Information("Updating crash state");
+                            if (!shouldCheckConnection)
+                            {
+                                shouldCheckConnection = true;
+                                Log.Information("Resuming connection check");
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    shouldSyncProgress = true;
+                }
+
+
+                return true;
+            }
+            //Log.Debug($"Text: false");
+            if (lastInGameStatus)
+            {
+                Log.Warning("Exited in-game state (console was reset)");
+                //Log.Error("Please restart the client since most features will not work correctly");
+                shouldSyncProgress = true;
+                printWarning = true;
+                //BaseHooks.UnInitialize();
+            }
+            lastInGameStatus = false;
+            if (printWarning)
+            {
+                printWarning = false;
+                Log.Warning("Not in game");
+            }
+
+            return false;
+        }
         public static void StartCheckLevelId()
         {
             if (checkLevelId.Enabled) return;
@@ -293,68 +401,7 @@ namespace C2AP
             return resultList;
         }
 
-        public static bool IsInGame()
-        {
-            //Log.Debug($"Text: {Addresses.StaticText}");
-            //Log.Debug($"Text: {Memory.ReadString(Addresses.StaticTextAddress, 0x50)}");
-
-            bool check1 = Addresses.StaticText.Contains(Memory.ReadString(Addresses.StaticTextAddress, 0x50));
-            //bool check2 = !IsInDemo();
-            //bool check3 = Memory.ReadUInt(Addresses.LevelIdAddress) != 0x3C00; // is not on the title screen
-            if (check1)
-            {
-                //Log.Debug($"Text: true, level: {Memory.ReadUInt(Addresses.LevelIdAddress):X}");
-                if (!lastInGameStatus)
-                {
-                    lastInGameStatus = true;
-                    shouldSyncProgress = true;
-                    Log.Information("Entered in-game state");
-                    //BaseHooks.Initialize();
-                    InitializeAll(slotName);
-                }
-                uint levelId = Memory.ReadUInt(Addresses.LevelIdAddress);
-                if (levelId != 0x3C00) // is not on the title screen
-                {
-                    if (!IsInDemo())
-                    {
-                        if (shouldSyncProgress)
-                        {
-                            App.UpdateCrashState();
-                            Log.Information("Updating crash state");
-                            if (!shouldCheckConnection)
-                            {
-                                shouldCheckConnection = true;
-                                Log.Information("Resuming connection check");
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    shouldSyncProgress = true;
-                }
-
-
-                return true;
-            }
-            //Log.Debug($"Text: false");
-            if (lastInGameStatus)
-            {
-                Log.Warning("Exited in-game state (console was reset)");
-                //Log.Error("Please restart the client since most features will not work correctly");
-                shouldSyncProgress = true;
-                printWarning = true;
-                //BaseHooks.UnInitialize();
-            }
-            lastInGameStatus = false;
-            if (printWarning)
-            {
-                printWarning = false;
-                Log.Warning("Not in game");
-            }
-
-            return false;
-        }
+        
 
         public static bool IsInDemo()
         {

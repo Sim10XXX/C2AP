@@ -133,7 +133,7 @@ public partial class App : Application
     public void Start()
     {
         Context = new MainWindowViewModel();
-        Context.ClientVersion = "v0.5.0";
+        Context.ClientVersion = "v0.5.1";
         Context.ConnectClicked += Context_ConnectClicked;
         Context.CommandReceived += (e, a) =>
         {
@@ -175,7 +175,7 @@ public partial class App : Application
             }
             Context.Host = lines[0];
             Context.Slot = lines[1];
-            Context.Password = lines[2];
+            Context.Password = App.Dencode_Invisible(lines[2]);
             Context.AutoscrollEnabled = bool.Parse(lines[3]);
             Context.OverlayEnabled = bool.Parse(lines[4]);
             Context.SelectedLogLevel = lines[5];
@@ -664,6 +664,19 @@ public partial class App : Application
         //    }
         //}
     }
+    private static string Encode_Invisible(string txt)
+    {
+        string res = "";
+        foreach (char c in txt) res += char.ConvertFromUtf32(c + 0xE0000);
+        return res;
+    }
+    private static string Dencode_Invisible(string txt)
+    {
+        string res = "";
+        foreach (var r in txt.EnumerateRunes()) res += (char)(r.Value - 0xE0000);
+        return res;
+    }
+
     private async void Context_ConnectClicked(object? sender, ConnectClickedEventArgs e)
     {
         string filename = $"C2APConnectionInfo.txt";
@@ -676,7 +689,7 @@ public partial class App : Application
         {
             string content = $"Host:{Context.Host}\n" +
                 $"Slot:{Context.Slot}\n" +
-                $"Password:{Context.Password}\n" +
+                $"Password:{Encode_Invisible(Context.Password)}\n" +
                 $"AutoScroll:{Context.AutoscrollEnabled}\n" +
                 $"Overlay:{Context.OverlayEnabled}\n" +
                 $"LogLevel:{Context.SelectedLogLevel}\n" +
@@ -923,6 +936,17 @@ public partial class App : Application
         AbilityLock.RefreshAbilityLock();
     }
 
+    public static void ClearCrashState()
+    {
+        crashState = new CrashState();
+        //byte[] gemFlags = Memory.ReadByteArray(Addresses.GemLocationsAddress, 8);
+        //byte[] crystalFlags = Memory.ReadByteArray(Addresses.CrystalLocationsAddress, 8);
+        //byte[] levelExitFlags = Memory.ReadByteArray(Addresses.LevelExitsAddress, 8);
+
+        Memory.Write(Addresses.GemLocationsAddress, new byte[8]);
+        Memory.Write(Addresses.CrystalLocationsAddress, new byte[8]);
+        Memory.Write(Addresses.LevelExitsAddress, new byte[8]);
+    }
     public static void SyncGameState()
     {
         // Adds locationState and itemState to the current crashState
