@@ -52,6 +52,7 @@ namespace C2AP;
 
 public partial class App : Application
 {
+    private static bool DisableDebug = false;
     public static MainWindowViewModel Context;
     public static ArchipelagoClient Client { get; set; }
     public static List<ILocation> GameLocations { get; set; }
@@ -279,7 +280,8 @@ public partial class App : Application
                 Log.Logger.Information($"{goolAdd + offset1 * 4:X} : {Memory.ReadInt(goolAdd + offset1 * 4):X}");
                 break;
             case "debug_gool":
-                break;
+                if (DisableDebug)
+                    break;
 
 
 
@@ -405,12 +407,14 @@ public partial class App : Application
                 Log.Logger.Information($"wrote at {goolAddress + offset * 4:X}: {last:X} --> {val:X}");
                 break;
             case "print":
-                break;
+                if (DisableDebug)
+                    break;
                 uint crashAdd = CrashObject.FindObjectAddress(0, 0);
                 Log.Information($"Crash wumpa: {crashAdd + Addresses.WumpaOffset:X}, global wumpa: {Addresses.WumpaGlobalAddress:X}");
                 break;
             case "exec":
-                break;
+                if (DisableDebug)
+                    break;
                 //uint globals = Addresses.LevelIdAddress;
                 if (_execActive)
                 {
@@ -510,7 +514,8 @@ public partial class App : Application
 
                 break;
             case "debug_sendevent":
-                break;
+                if (DisableDebug)
+                    break;
                 if (args.Length == 1) break;
                 uint eventNum = uint.Parse(args[1]);
                 crashAddress = CrashObject.FindObjectAddress(0, 0);
@@ -553,7 +558,8 @@ public partial class App : Application
             //    }
             //    break;
             case "debug_openwarproom":
-                break;
+                if (DisableDebug)
+                    break;
                 // mark bosses as complete
                 uint address;
                 int[] bossBits = [
@@ -604,7 +610,8 @@ public partial class App : Application
             //Memory.WriteBit(address, bit, true);
             case "debug_unlockall":
             case "debug_unlockabilities":
-                break;
+                if (DisableDebug)
+                    break;
                 Log.Information("Unlocking all abilities");
                 crashState.UnlockedAbilities.Clear();
                 foreach (Ability ability in Enum.GetValues(typeof(Ability)))
@@ -615,13 +622,15 @@ public partial class App : Application
                 break;
             case "debug_lockall":
             case "debug_lockabilities":
-                break;
+                if (DisableDebug)
+                    break;
                 Log.Information("Locking all abilities");
                 crashState.UnlockedAbilities.Clear();
                 UpdateCrashState();
                 break;
             case "debug_unlock":
-                break;
+                if (DisableDebug)
+                    break;
                 if (args.Length != 2)
                 {
                     Log.Logger.Warning("Usage: /debug_unlock <ability>");

@@ -27,6 +27,7 @@ namespace C2AP
         ]);
 
         private static uint previousTime = 0;
+        private static uint previousActualTime = 0;
         private static bool isEmulationPaused = true;
 
         private static ushort seed = 0;
@@ -105,10 +106,20 @@ namespace C2AP
             if (checkEmulation.Enabled) return;
 
             previousTime = Memory.ReadUInt(Addresses.Timer);
+            previousActualTime = Memory.ReadUInt(Addresses.Timer);
             checkEmulation.Elapsed += (s, ev) =>
             {
                 uint time = Memory.ReadUInt(Addresses.Timer);
                 isEmulationPaused = time == previousTime;
+
+                if (time < previousActualTime && time != 0)
+                {
+                    //Log.Information($"time: {time}, previous time: {previousTime}");
+                    Log.Information("Backwards time (likely because a save state was loaded)");
+                    AbilityLock.RefreshAbilityLock();
+                }
+                if (!IsGamePaused())
+                    previousActualTime = time;
                 previousTime = time;
                 //Log.Information($"Time: {time}, Previous Time: {previousTime}");
                 //uint crashAddress = CrashObject.FindObjectAddress(0, 0);

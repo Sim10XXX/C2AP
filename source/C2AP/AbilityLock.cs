@@ -94,6 +94,7 @@ namespace C2AP
 
         public static void RefreshAbilityLock()
         {
+            RefreshAbilityLock(new SortedSet<Ability>());
             RefreshAbilityLock(App.crashState.UnlockedAbilities);
         }
 
