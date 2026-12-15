@@ -201,7 +201,7 @@ abilitylockrules = [
                  "Air Crash Bonus Big Jump Part 2",
                  "Air Crash Bonus Big Jump Part 3",
                  "Air Crash Bonus Big Jump Life"],
-        "Lunatic": "Slam || Slide + SlideJump",
+        "Lunatic": "Slam || Slide || GroundSpin || JumpSpin || CrouchJump + HighJumpSpin",
         "Normal": "Slam",
         "Wumpa": [6, 6, 6, 0]
     },
@@ -597,7 +597,7 @@ abilitylockrules = [
     # Cold Hard Crash
     {
         "Name": "Cold Hard Crash: Clear Gem (Box Gem)",
-        "Lunatic": "Slam || Slide || GroundSpin || JumpSpin || CrouchJump + HighJumpSpin",
+        "Lunatic": "Slide || GroundSpin || JumpSpin || CrouchJump + HighJumpSpin",
         "Normal": "Slide + SlideJump || CrouchJump + HighJumpSpin",
     },
     {
