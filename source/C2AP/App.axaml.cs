@@ -52,7 +52,7 @@ namespace C2AP;
 
 public partial class App : Application
 {
-    private static bool DisableDebug = false;
+    private const bool DisableDebug = true;
     public static MainWindowViewModel Context;
     public static ArchipelagoClient Client { get; set; }
     public static List<ILocation> GameLocations { get; set; }
@@ -134,7 +134,7 @@ public partial class App : Application
     public void Start()
     {
         Context = new MainWindowViewModel();
-        Context.ClientVersion = "v0.5.1";
+        Context.ClientVersion = "v0.5.2";
         Context.ConnectClicked += Context_ConnectClicked;
         Context.CommandReceived += (e, a) =>
         {
@@ -159,28 +159,35 @@ public partial class App : Application
         string filename = $"C2APConnectionInfo.txt";
         if (File.Exists(filename))
         {
-            string[] lines = File.ReadAllLines(filename);
-            if (lines.Length != 7)
+            try
             {
-                Log.Information("Incorrect C2APConnectionInfo.txt");
-                return;
+                string[] lines = File.ReadAllLines(filename);
+                if (lines.Length != 7)
+                {
+                    Log.Information("Incorrect C2APConnectionInfo.txt");
+                    return;
+                }
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    int index = lines[i].IndexOf(':');
+                    if (index != -1)
+                        lines[i] = lines[i].Substring(index + 1);
+                    else
+                        lines[i] = "";
+
+                }
+                Context.Host = lines[0];
+                Context.Slot = lines[1];
+                Context.Password = App.Decode_Invisible(lines[2]);
+                Context.AutoscrollEnabled = bool.Parse(lines[3]);
+                Context.OverlayEnabled = bool.Parse(lines[4]);
+                Context.SelectedLogLevel = lines[5];
+                Context.SelectedFontSize = lines[6];
             }
-            for (int i = 0; i < lines.Length; i++)
+            catch
             {
-                int index = lines[i].IndexOf(':');
-                if (index != -1)
-                    lines[i] = lines[i].Substring(index + 1);
-                else
-                    lines[i] = "";
-                
+                Log.Warning("Corrupt C2APConnectionInfo.txt");
             }
-            Context.Host = lines[0];
-            Context.Slot = lines[1];
-            Context.Password = App.Dencode_Invisible(lines[2]);
-            Context.AutoscrollEnabled = bool.Parse(lines[3]);
-            Context.OverlayEnabled = bool.Parse(lines[4]);
-            Context.SelectedLogLevel = lines[5];
-            Context.SelectedFontSize = lines[6];
             
         }
     }
@@ -675,12 +682,14 @@ public partial class App : Application
     }
     private static string Encode_Invisible(string txt)
     {
+        if (txt == null) return "";
         string res = "";
         foreach (char c in txt) res += char.ConvertFromUtf32(c + 0xE0000);
         return res;
     }
-    private static string Dencode_Invisible(string txt)
+    private static string Decode_Invisible(string txt)
     {
+        if (txt == null) return "";
         string res = "";
         foreach (var r in txt.EnumerateRunes()) res += (char)(r.Value - 0xE0000);
         return res;
@@ -708,13 +717,16 @@ public partial class App : Application
 
         if (Client != null)
         {
-            Client.LocationManager.CancelMonitors();
-            Client.Connected -= OnConnected;
-            Client.Disconnected -= OnDisconnected;
-            Client.ItemManager.ItemReceived -= ItemReceived;
-            Client.MessageReceived -= Client_MessageReceived;
-            Client.LocationManager.LocationCompleted -= Client_LocationCompleted;
-            Client.CurrentSession.Locations.CheckedLocationsUpdated -= Locations_CheckedLocationsUpdated;
+            if (Client.LocationManager != null)
+            {
+                Client.LocationManager.CancelMonitors();
+                Client.Connected -= OnConnected;
+                Client.Disconnected -= OnDisconnected;
+                Client.ItemManager.ItemReceived -= ItemReceived;
+                Client.MessageReceived -= Client_MessageReceived;
+                Client.LocationManager.LocationCompleted -= Client_LocationCompleted;
+                Client.CurrentSession.Locations.CheckedLocationsUpdated -= Locations_CheckedLocationsUpdated;
+            }
         }
         GameClient gameClient = new GameClient("duckstation-qt");
         //DuckstationClient? client = null;
@@ -733,11 +745,20 @@ public partial class App : Application
         //    Log.Logger.Warning("Duckstation not running, open Duckstation and launch the game before connecting!");
         //    return;
         //}
-        if (!gameClient.Connect())
+        try
         {
-            Log.Logger.Warning("Duckstation not running, open Duckstation and launch the game before connecting!");
+            if (!gameClient.Connect())
+            {
+                Log.Logger.Warning("Duckstation not running, open Duckstation and launch the game before connecting!");
+                return;
+            }
+        }
+        catch
+        {
+            Log.Error("Duckstation not running, open Duckstation and launch the game before connecting!");
             return;
         }
+        
         Client = new ArchipelagoClient(gameClient);
         //Client.ShouldSaveStateOnItemReceived = false;
 
@@ -774,7 +795,11 @@ public partial class App : Application
         }
         //GameLocationsById = GameLocations.OfType<Location>().ToDictionary(loc => (long)loc.Id, loc => (ILocation)loc);
         await Client.Login(e.Slot, !string.IsNullOrWhiteSpace(e.Password) ? e.Password : null);
-
+        if (Client.LocationManager == null)
+        {
+            Log.Error("Location manager null because the login failed (check that you have the right Slot name and Password)");
+            return;
+        }
         Client.LocationManager.LocationCompleted += Client_LocationCompleted;
         Client.CurrentSession.Locations.CheckedLocationsUpdated += Locations_CheckedLocationsUpdated;
         Client.MessageReceived += Client_MessageReceived;
