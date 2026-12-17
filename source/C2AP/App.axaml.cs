@@ -48,11 +48,18 @@ using Color = Avalonia.Media.Color;
 using Location = Archipelago.Core.Models.Location;
 using Timer = System.Timers.Timer;
 
+
+
+
 namespace C2AP;
 
 public partial class App : Application
 {
+#if DEBUG
+    private const bool DisableDebug = false;
+#else
     private const bool DisableDebug = true;
+#endif
     public static MainWindowViewModel Context;
     public static ArchipelagoClient Client { get; set; }
     public static List<ILocation> GameLocations { get; set; }
@@ -134,7 +141,7 @@ public partial class App : Application
     public void Start()
     {
         Context = new MainWindowViewModel();
-        Context.ClientVersion = "v0.5.2";
+        Context.ClientVersion = "v0.5.3";
         Context.ConnectClicked += Context_ConnectClicked;
         Context.CommandReceived += (e, a) =>
         {

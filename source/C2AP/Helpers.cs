@@ -111,15 +111,16 @@ namespace C2AP
             {
                 uint time = Memory.ReadUInt(Addresses.Timer);
                 isEmulationPaused = time == previousTime;
-
-                if (time < previousActualTime && time != 0)
-                {
-                    //Log.Information($"time: {time}, previous time: {previousTime}");
-                    Log.Information("Backwards time (likely because a save state was loaded)");
-                    AbilityLock.RefreshAbilityLock();
-                }
                 if (!IsGamePaused())
+                {
+                    if (time < previousActualTime && time != 0)
+                    {
+                        //Log.Information($"time: {time}, previous time: {previousTime}");
+                        Log.Information("Backwards time (likely because a save state was loaded)");
+                        AbilityLock.RefreshAbilityLock();
+                    }
                     previousActualTime = time;
+                }
                 previousTime = time;
                 //Log.Information($"Time: {time}, Previous Time: {previousTime}");
                 //uint crashAddress = CrashObject.FindObjectAddress(0, 0);
