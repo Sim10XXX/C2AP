@@ -68,6 +68,7 @@ namespace C2AP
             {
                 montyHallMod = new CrashObjectMod(36, 3, new(), new(), (_object, _gool) =>
                 {
+                    //Log.Information($"Gool: {_gool}");
                     uint _staticData = CrashObject.GetItemAddressFromEntry(_gool, 2);
                     for (int w = 0; w < Addresses.MontyHallWarpRoomInfoStaticDataOffset.Length; ++w)
                     {
@@ -81,6 +82,7 @@ namespace C2AP
                 warpSecretMod = new CrashObjectMod(1, 9, new(), new(), (_object, _gool) =>
                 {
                     // patch gool instructions directly
+                    //Log.Information($"Gool: {_gool}");
                     uint _instructions = CrashObject.GetItemAddressFromEntry(_gool, 1);
                     Memory.WriteByteArray(_instructions + 4 * 339, BitConverter.GetBytes((0x11 << 24) | ((0x800 | WarpRoomRandomizer.MontyHallSpawnList[26]) << 12) | (0xE26))); // 0x2D
                     Memory.WriteByteArray(_instructions + 4 * 323, BitConverter.GetBytes((0x11 << 24) | ((0x800 | WarpRoomRandomizer.MontyHallSpawnList[27]) << 12) | (0xE26))); // 0x2B
@@ -154,7 +156,7 @@ namespace C2AP
             //here we need to re-instate our modification
             _address = CrashObject.FindObjectAddress(_type, _subtype);
             if (_address == 0 || _address == CrashObject.cacheOffset) return;
-
+            //Log.Information($"Address: {_address:X}");
             _goolEntryAddress = Memory.ReadUInt(_address + CrashObject.goolOffset) - CrashObject.cacheOffset;
             if (_goolEntryAddress == 0 || _goolEntryAddress == CrashObject.cacheOffset) return;
 

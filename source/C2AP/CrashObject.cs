@@ -1,6 +1,7 @@
 ﻿using Archipelago.Core.Util;
 using Serilog;
 using System.Collections.Generic;
+using System.Drawing.Printing;
 
 namespace C2AP
 {
@@ -22,6 +23,7 @@ namespace C2AP
         {
             uint currentListHeader = listAddress;
             uint objAddress = 0;
+            //Log.Information($"Finding obj with type {type} subtype {subtype}");
             // there are eight active process trees. after that is the dead process tree, which we do not care about.
             for (int i = 0; i < 8; ++i)
             {
@@ -188,7 +190,10 @@ namespace C2AP
 
         public static uint GetItemAddressFromEntry(uint entryAddress, uint itemIndex)
         {
-            return Memory.ReadUInt(entryAddress + itemOffsetsOffset + itemIndex*0x4) - cacheOffset;
+            uint address = Memory.ReadUInt(entryAddress + itemOffsetsOffset + itemIndex * 0x4);
+            //Log.Information($"GetItemAddressFromEntry: {address:X}");
+            if (address < cacheOffset) return 0;
+            return address - cacheOffset;
 
             //return itemOffset;
         }
