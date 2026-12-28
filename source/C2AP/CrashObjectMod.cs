@@ -33,6 +33,8 @@ namespace C2AP
         {
             //147EB8
             //148038
+            if (modRefreshTimer.Enabled)
+                return;
 
             List<byte[]> mods = new();
 
@@ -97,12 +99,14 @@ namespace C2AP
             modRefreshTimer.AutoReset = true;
             modRefreshTimer.Elapsed += (s, ev) =>
             {
-                foreach (CrashObjectMod mod in modList)
+                for (int i = modList.Count() - 1; i >= 0; i--)
                 {
+                    CrashObjectMod mod = modList[i];
                     mod.RefreshMod();
+
                     if (mod._markedForRemoval)
                     {
-                        modList.Remove(mod);
+                        modList.RemoveAt(i);
                     }
                 }
             };
