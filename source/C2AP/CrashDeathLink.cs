@@ -33,6 +33,7 @@ namespace C2AP
             playerName = name;
             checkDeathTimer.Elapsed += (s, ev) => CheckDeath();
             checkDeathTimer.Start();
+            //Log.Information("init crashDeathLink");
         }
 
         public static void OnDeathLinkReceived(DeathLink deathLink)
@@ -135,7 +136,7 @@ namespace C2AP
                     56 => "was electrocuted",
                     57 => "got caught in the blast",
                     58 => "was incinerated",
-                    59 => "blown up by TNT",
+                    59 => "was blown up by TNT",
                     60 => "was eaten whole",
                     61 => "tried to swim",
                     63 => "couldn't outrun the boulder",
@@ -147,13 +148,13 @@ namespace C2AP
                     101 => "was eaten off the jetboard",
                     102 => "jetboarded into an explosive",
                     103 => "was sucked into a whirlpool",
-                    111 => "fell into cold water",
+                    111 => "fell into ice cold water",
                     112 => "rode straight into an explosive",
                     113 => "tripped and fell off of Polar",
                     114 => "slammed into a pillar",
                     120 => "dug their own grave",
                     121 => "was smashed into the ground",
-                    122 => "is allergic to bees",
+                    122 => "found out they are allergic to bees",
                     _ => $"died in {Addresses.IdToLevelName[Memory.ReadByte(Addresses.LevelIdAddress + 1)]}"
                 };
                 //Log.Information($"{playerName} {cause}");
