@@ -33,7 +33,7 @@ namespace C2AP
         {
             { Ability.Crawl, new Tuple<List<byte[]>, List<uint>>([[0,0,0,0], [0,0,0,0]], [1521, 1592]) },
             //{ Ability.Slide, new Tuple<List<byte[]>, List<uint>>([[0x01,0x08,0xBE,0x16, 0x10, 0x44, 0x49, 0x35, 0x00, 0x40, 0x89, 0x31]], [1719]) },
-            { Ability.Slide, new Tuple<List<byte[]>, List<uint>>([[0x11,0xC0,0x57,0x36], [0x10, 0xC0, 0x57, 0x36], [0x11, 0xC0, 0x57, 0x36]], [835, 1425, 2876]) },
+            { Ability.Slide, new Tuple<List<byte[]>, List<uint>>([[0x11,0xC0,0x57,0x36], [0x11, 0xC0, 0x57, 0x36], [0x11, 0xC0, 0x57, 0x36]], [835, 1425, 2876]) },
             { Ability.GroundSpin, new Tuple<List<byte[]>, List<uint>>([[0,0,0,0], [0,0,0,0], [0,0,0,0]], [821, 1415, 2862]) },
             { Ability.SlideSpin, new Tuple<List<byte[]>, List<uint>>([[0,0,0,0]], [1788]) },
             { Ability.JumpSpin, new Tuple<List<byte[]>, List<uint>>([[0,0,0,0], [0,0,0,0]], [2062, 2324]) },
@@ -70,14 +70,16 @@ namespace C2AP
         {
             if (Helpers.GetOptionValue("ability_lock") != 1) return;
             isActive = true;
-            foreach (Ability ability in Enum.GetValues<Ability>())
-            {
-                AbilityLockMods[ability] = null;
-            }
-            RefreshAbilityLock();
 
+            
             if (!LevelIdCheck.Enabled)
             {
+                foreach (Ability ability in Enum.GetValues<Ability>())
+                {
+                    AbilityLockMods[ability] = null;
+                }
+                RefreshAbilityLock();
+
                 LevelIdCheck.Elapsed += (sender, e) =>
                 {
                     uint currentLevelId = Memory.ReadUInt(Addresses.LevelIdAddress);

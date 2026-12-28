@@ -95,9 +95,13 @@ namespace C2AP
             if (Helpers.GetOptionValue("firefly_lock_logic") == 0)
                 App.crashState.Fireflies = true;
 
-            checkGimmickTimer.Elapsed += (s, ev) => CheckGimmick();
-            checkGimmickTimer.Start();
-            if (BaseHooks.ApItemsHook == null) return;
+            if (!checkGimmickTimer.Enabled)
+            {
+                checkGimmickTimer.Elapsed += (s, ev) => CheckGimmick();
+                checkGimmickTimer.Start();
+            }
+            
+            //if (BaseHooks.ApItemsHook == null) return;
             //overwritePolarEventHook.InsertHook(0x1CD48, BaseHooks.ApItemsHook._hookSize + BaseHooks.ApItemsHook._freeAddress + CrashEvent.sendEvent._hookSize + Traps.trapsHookSize + 0xC);
             //overwritePolarEventHook.RemoveHook();
             //overwriteJetpackEventHook.InsertHook(0x1CD48, BaseHooks.ApItemsHook._hookSize + BaseHooks.ApItemsHook._freeAddress + CrashEvent.sendEvent._hookSize + Traps.trapsHookSize + 0xC);

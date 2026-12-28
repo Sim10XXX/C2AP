@@ -1,5 +1,6 @@
 ﻿using Archipelago.Core.Util;
 using Serilog;
+using Serilog.Debugging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -163,6 +164,7 @@ namespace C2AP
             uint instructionAddress;
             for (int i = 0; i < _mods.Count; i++)
             {
+                //Log.Information($"Writing mod on {this._type}, {this._subtype}");
                 instructionAddress = byteCodeAddress + (_modInstructionLines[i] * 0x4);
                 Memory.WriteByteArray(instructionAddress, _mods[i]);
             }

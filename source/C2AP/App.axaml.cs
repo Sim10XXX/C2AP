@@ -487,7 +487,7 @@ public partial class App : Application
                      uint state = Memory.ReadUInt(crashAddress + 0x1C);
                      if (state != prevState)
                      {
-                         Log.Information($"New State: {state:X}, {state}");
+                         Log.Information($"New State: hex-{state:X} | {state}");
                          prevState = state;
                      }
                  };
