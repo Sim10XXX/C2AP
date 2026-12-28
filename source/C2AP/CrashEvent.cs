@@ -62,11 +62,12 @@ namespace C2AP
         public static CustomHook sendEvent = new CustomHook(["nop"]);
         private static PriorityQueue<Event, uint> eventQueue = new();
 
-        private static Timer processEventTimer = new Timer(50);
+        private static Timer? processEventTimer;
 
         //private static Random rnd = new Random();
         public static void Initialize()
         {
+            
             if (BaseHooks.ApItemsHook == null) return;
             if (BaseHooks.ApItemsHook._freeAddress == 0)
             {
@@ -83,8 +84,8 @@ namespace C2AP
             Memory.Write(Addresses.SendEventFlag, 0);
 
             Log.Information("initialized CrashEvent");
-            
-                //processEventTimer = new Timer(25);
+            if (processEventTimer != null) return;
+            processEventTimer = new Timer(50);
             processEventTimer.Elapsed += (s, ev) =>
             {
                 ProcessNextEvent();
@@ -104,7 +105,8 @@ namespace C2AP
         private static void EnqueueEvent(Event ev)
         {
             eventQueue.Enqueue(ev, EventPriority[ev.Type]);
-            processEventTimer.Start();
+            if (processEventTimer != null)
+                processEventTimer.Start();
         }
         public static void EnqueueUniqueEvent(EventType eventType, uint eventId, uint[] eventArgv, uint resultState)
         {
@@ -126,7 +128,7 @@ namespace C2AP
             Event nextEvent = eventQueue.Dequeue();
             if (CallEvent(nextEvent))
             {
-                if (eventQueue.Count == 0)
+                if (eventQueue.Count == 0 && processEventTimer != null)
                 {
                     processEventTimer.Stop();
                 }

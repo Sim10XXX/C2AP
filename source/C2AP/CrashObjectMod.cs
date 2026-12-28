@@ -105,13 +105,17 @@ namespace C2AP
                 {
                     modListCopy = modList.ToList();
                 }
+
                 foreach (CrashObjectMod mod in modListCopy)
                 {
                     mod.RefreshMod();
 
                     if (mod._markedForRemoval)
                     {
-                        modList.Remove(mod);
+                        lock (_modListLock)
+                        {
+                            modList.Remove(mod);
+                        }
                     }
                 }
             };
