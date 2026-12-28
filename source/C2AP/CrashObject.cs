@@ -193,7 +193,9 @@ namespace C2AP
             uint address = Memory.ReadUInt(entryAddress + itemOffsetsOffset + itemIndex * 0x4);
             //Log.Information($"GetItemAddressFromEntry: {address:X}");
             if (address < cacheOffset) return 0;
-            return address - cacheOffset;
+            address -= cacheOffset;
+            if (address > (1<<21)) return 0;
+            return address;
 
             //return itemOffset;
         }

@@ -28,6 +28,7 @@ namespace C2AP
         private static Timer modRefreshTimer = new Timer();
         private static List<CrashObjectMod> modList = new();
         public static uint magicOffset = 0x180;
+        private static readonly object _modListLock = new object();
 
         public static void Initialize()
         {
@@ -99,14 +100,18 @@ namespace C2AP
             modRefreshTimer.AutoReset = true;
             modRefreshTimer.Elapsed += (s, ev) =>
             {
-                for (int i = modList.Count() - 1; i >= 0; i--)
+                List<CrashObjectMod> modListCopy;
+                lock (_modListLock)
                 {
-                    CrashObjectMod mod = modList[i];
+                    modListCopy = modList.ToList();
+                }
+                foreach (CrashObjectMod mod in modListCopy)
+                {
                     mod.RefreshMod();
 
                     if (mod._markedForRemoval)
                     {
-                        modList.RemoveAt(i);
+                        modList.Remove(mod);
                     }
                 }
             };
